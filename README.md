@@ -1,36 +1,56 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# ASDA × Auth0 demo storefront
 
-## Getting Started
-
-First, run the development server:
+Simple Next.js (App Router) grocery storefront with hard-coded products and a simulated checkout.
+Azure B2C is replaced by Auth0 (custom domain `asda-demo.oktademo.cloud`), and it showcases
+**Anonymous Sessions** and **Experiment Center**.
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+npm run dev   # http://localhost:3000
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Secrets live in `.env.local` (git-ignored): `AUTH0_DOMAIN`, `AUTH0_CLIENT_ID`, `AUTH0_CLIENT_SECRET`, `AUTH0_SECRET`, `APP_BASE_URL`.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Demo script
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+1. Open the site in a fresh private window and browse. Header shows `guest · anon@…`: an **anonymous session** was created on first touch (`proxy.ts`) with first-touch metadata (landing page, locale, utm source).
+2. Add items to the basket, click **Checkout**: guests are asked to sign in / register, and the basket (a cookie) survives.
+3. **Register**. The SDK attaches an `anon_transfer_token` to `/authorize`; the post-login Action receives `event.anonymous_session` and copies it to `user_metadata`.
+4. Back in the app, `/account` shows the carried-over guest data and the experiment variant; checkout applies the variant's welcome offer.
+5. `/demo` is the presenter panel: live anonymous session, ID token claims, and buttons to **force a variant** for a single login (`experiment_id` / `variation_id` params).
 
-## Learn More
+## What was configured on the `asda-demo` tenant
 
-To learn more about Next.js, take a look at the following resources:
+| Item | Detail |
+| --- | --- |
+| Application | "ASDA Demo Storefront" (regular web), `anonymous_sessions.active = true`, DB connection enabled |
+| Tenant sessions | anonymous lifetime 144000 min (100 days), `activate_cookie = false` (cookieless transfer ticket, since app and auth domains differ) |
+| API | "ASDA Demo API" `https://api.asda-demo.com`, anonymous policy `require_client_grant` + client grant (`subject_type: anonymous_user`, scopes `read:products write:basket`). Anonymous token minting needs an audience |
+| Action | "ASDA Demo - Anonymous transfer & experiment claims" (source in `auth0/post-login-action.js`), bound to post-login |
+| Feature flag | "ASDA Signup & Welcome Offer": `signup_headline`, `signup_cta`, `welcome_offer` |
+| Experiment | "ASDA Signup Messaging Test", **active**, 50/50 on the `authentication` flow. Control vs "Rewards messaging" |
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+IDs: experiment `exp_e16sB2nVUbiTuRxb18m8P8`, control `var_3158cH8gYKYHqsP1xdv5TD`, treatment `var_hdYoGhGUz4jExSrRxY2VeQ` (in `lib/experiment.ts`).
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+## Showing the variant in Universal Login
 
-## Deploy on Vercel
+Experiment context is passed to page templates automatically. In your branded template / signup partial:
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+```ejs
+<% if (typeof experiment !== 'undefined' && experiment) { %>
+  <h1><%= experiment.config.signup_headline.value %></h1>
+<% } else { %>
+  <h1>Create your ASDA account</h1>
+<% } %>
+```
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+Use `experiment.config.signup_cta.value` for the button label. Without a template change, the A/B difference is still visible in-app (welcome offer at checkout, `/account`, `/demo`).
+
+## Deploying to Vercel
+
+- Add the five env vars above (set `APP_BASE_URL` to the Vercel URL), plus optionally `EXPERIMENT_ID`, `VARIATION_CONTROL_ID`, `VARIATION_TREATMENT_ID`.
+- In the Auth0 app add the Vercel URL to Allowed Callback URLs (`https://<host>/auth/callback`), Allowed Logout URLs and Allowed Web Origins.
+
+## Notes
+
+- Anonymous session metadata is **write-once** (max 1 KB), so the basket is a cookie, not session metadata.
+- Anonymous Sessions and Experiment Center are Early Access features; only one experiment can be active per tenant.

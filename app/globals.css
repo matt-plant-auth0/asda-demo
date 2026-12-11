@@ -1,26 +1,45 @@
 @import "tailwindcss";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
-}
-
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
+  --color-asda: #67a21d; /* logo green */
+  --color-asda-dark: #4d8a10; /* buttons / links */
+  --color-asda-light: #eef6e3;
+  --color-asda-red: #a8143a; /* seasonal banner */
+  --color-rollback: #c8102e;
+  --color-asda-blue: #1a5f94;
+  --color-ink: #1f1f1f;
+  --color-line: #dcdcdc;
+  --font-sans: "Helvetica Neue", Helvetica, Arial, sans-serif;
   --font-mono: var(--font-geist-mono);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+body {
+  background: #fff;
+  color: var(--color-ink);
 }
 
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+/* Christmas homepage backdrop: crimson with gold sparkles */
+.xmas {
+  background-color: #a8143a;
+  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='320' height='320'><g fill='%23f2b53a'><path d='M40 30l6 20 20 6-20 6-6 20-6-20-20-6 20-6z'/><path d='M250 140l9 28 28 9-28 9-9 28-9-28-28-9 28-9z'/><path d='M120 250l5 15 15 5-15 5-5 15-5-15-15-5 15-5z'/><path d='M280 40l4 12 12 4-12 4-4 12-4-12-12-4 12-4z'/></g></svg>");
+}
+
+/* Buttons (ASDA uses small-radius rectangles) */
+.btn {
+  @apply inline-flex cursor-pointer items-center justify-center rounded-[3px] px-4 py-2 text-sm font-bold transition-colors;
+}
+.btn-primary {
+  @apply bg-asda-dark text-white hover:bg-[#3d7009];
+}
+.btn-outline {
+  @apply border border-asda-dark bg-white text-asda-dark hover:bg-asda-light;
+}
+.btn-blue {
+  @apply bg-asda-blue text-white hover:bg-[#124a75];
+}
+.btn-blue-outline {
+  @apply border border-asda-blue bg-white text-asda-blue hover:bg-sky-50;
+}
+.card {
+  @apply rounded-[3px] border border-line bg-white p-5;
 }
