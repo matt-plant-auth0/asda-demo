@@ -22,7 +22,13 @@ export async function verifyMcpToken(req: Request, bearer?: string) {
       clientId: String(payload.azp ?? payload.client_id ?? "unknown"),
       scopes,
       expiresAt: payload.exp,
-      extra: { sub: String(payload.sub) }
+      // Agent as Principal: for a standard login by an agent-linked client the user stays `sub` and the
+      // agent appears as `act.sub` (agt_... or its external_agent_id). Fall back to the client id if absent.
+      extra: {
+        sub: String(payload.sub),
+        agentId: (payload.act as { sub?: string } | undefined)?.sub,
+        clientProfile: payload.client_profile as string | undefined
+      }
     };
   } catch (err) {
     console.warn("[mcp] token rejected:", (err as Error).message);

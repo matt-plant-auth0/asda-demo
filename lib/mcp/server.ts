@@ -15,7 +15,8 @@ function caller(ctx: Ctx, scope: string) {
   const sub = a?.extra?.sub as string | undefined;
   if (!a || !sub) throw new Error("Not authenticated");
   if (!a.scopes.includes(scope)) throw new Error(`Missing required scope: ${scope}`);
-  return { sub, agent: a.clientId };
+  const agentId = a.extra?.agentId as string | undefined;
+  return { sub, agent: agentId ?? a.clientId, agentLinked: Boolean(agentId), clientId: a.clientId };
 }
 
 const text = (t: string) => ({ content: [{ type: "text" as const, text: t }] });
@@ -114,7 +115,7 @@ export function registerTools(server: McpServer) {
       inputSchema: z.object({})
     },
     async (_args, ctx) => {
-      const { sub, agent } = caller(ctx as Ctx, "checkout:create");
+      const { sub, agent, agentLinked, clientId } = caller(ctx as Ctx, "checkout:create");
       const lines = await basketLines(sub);
       if (!lines.length) return { ...text("The basket is empty."), isError: true };
       const total = lines.reduce((s, l) => s + l.total, 0) + DELIVERY_FEE;
@@ -130,8 +131,10 @@ export function registerTools(server: McpServer) {
       const orderNo = `ASDA-${Math.floor(100000 + Math.random() * 900000)}`;
       await writeBasket(sub, {});
       // Attribution (FR-071 #6/#7): the order is tied to BOTH the customer (sub) and the agent (client id).
-      console.log(JSON.stringify({ event: "agent_order", orderNo, customer: sub, agent_client_id: agent, total }));
-      return text(`Order ${orderNo} placed for ${gbp(total)} (simulated). Placed by agent ${agent} on behalf of the customer.`);
+      console.log(JSON.stringify({ event: "agent_order", orderNo, customer: sub, agent_id: agentLinked ? agent : null, client_id: clientId, total }));
+      return text(
+        `Order ${orderNo} placed for ${gbp(total)} (simulated). Placed by ${agentLinked ? `agent ${agent}` : `client ${clientId} (not linked to an Auth0 agent)`} on behalf of the customer.`
+      );
     }
   );
 }
