@@ -33,8 +33,8 @@ export function AccountSecurityInner({ domain }: { domain: string }) {
           "recovery-code": { visible: true, enabled: true },
           "webauthn-platform": { visible: true, enabled: true },
           "webauthn-roaming": { visible: true, enabled: true },
-          phone: { visible: false },
-          "push-notification": { visible: false }
+          phone: { visible: true, enabled: true },
+          "push-notification": { visible: true, enabled: true }
         }}
         customMessages={{
           header: {
