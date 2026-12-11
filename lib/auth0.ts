@@ -23,7 +23,9 @@ export const auth0 = new Auth0Client({
   // post-login Action adds (anonymous session transfer + Experiment Center assignment).
   beforeSessionSaved: async (session) => {
     const claims = session.user as Record<string, unknown>;
-    const custom = Object.fromEntries(Object.entries(claims).filter(([k]) => k.startsWith("https://asda-demo/")));
+    const custom = Object.fromEntries(
+      Object.entries(claims).filter(([k]) => k.startsWith("https://asda-demo/") || k.startsWith("asda_") || k === "amr")
+    );
     return { ...session, user: { ...filterDefaultIdTokenClaims(claims), ...custom } };
   },
   // A scope map (per-audience) requires a default audience. Extra audiences such as the

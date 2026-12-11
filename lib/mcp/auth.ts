@@ -1,0 +1,31 @@
+import { createRemoteJWKSet, jwtVerify } from "jose";
+
+/** Verifies the Auth0 access token presented to the MCP server (issuer, audience, signature, expiry). */
+const domain = () => (process.env.AUTH0_DOMAIN ?? "").replace(/^https?:\/\//, "").replace(/\/$/, "");
+export const issuer = () => `https://${domain()}/`;
+
+let jwks: ReturnType<typeof createRemoteJWKSet> | null = null;
+
+export function mcpAudience(origin: string) {
+  return process.env.MCP_AUDIENCE ?? `${origin}/mcp`;
+}
+
+export async function verifyMcpToken(req: Request, bearer?: string) {
+  if (!bearer) return undefined;
+  jwks ??= createRemoteJWKSet(new URL(`${issuer()}.well-known/jwks.json`));
+  const origin = process.env.APP_BASE_URL ?? new URL(req.url).origin;
+  try {
+    const { payload } = await jwtVerify(bearer, jwks, { issuer: issuer(), audience: mcpAudience(origin) });
+    const scopes = typeof payload.scope === "string" ? payload.scope.split(" ") : [];
+    return {
+      token: bearer,
+      clientId: String(payload.azp ?? payload.client_id ?? "unknown"),
+      scopes,
+      expiresAt: payload.exp,
+      extra: { sub: String(payload.sub) }
+    };
+  } catch (err) {
+    console.warn("[mcp] token rejected:", (err as Error).message);
+    return undefined;
+  }
+}

@@ -17,6 +17,9 @@ export async function proxy(request: NextRequest) {
   }
   if (pathname.startsWith("/auth")) return response;
 
+  // Agent traffic (MCP server + OAuth discovery documents) is bearer-token based: no cookies, no guest sessions.
+  if (pathname.startsWith("/mcp") || pathname.startsWith("/.well-known")) return response;
+
   // Don't mint sessions for Next.js link prefetches.
   const isPrefetch =
     request.headers.get("next-router-prefetch") === "1" ||

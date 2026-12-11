@@ -69,3 +69,14 @@ Tenant setup (one-off):
    (`https://<custom-domain>/me/`, same five scopes), so the proxy can fetch the `/me/` token from the refresh token.
 4. Enable the MFA factors you want (OTP, email, recovery code, WebAuthn) under **Security > Multi-factor Auth**.
 5. Sign out and in again so the session carries a refresh token.
+
+## Agentic commerce: MCP server + CIMD (FR-071)
+
+`/mcp` is a mock ASDA shopping MCP server (`mcp-handler`), protected by Auth0 (API identifier = `<APP_BASE_URL>/mcp`).
+Tools: `search_products`, `get_product`, `view_basket`, `add_to_basket`, `remove_from_basket`, `checkout` (simulated, capped at £50 per agent order).
+The agent basket is stored in the user's Auth0 `app_metadata.agent_basket` via a dedicated M2M client.
+
+Vercel env vars needed: `MCP_M2M_CLIENT_ID`, `MCP_M2M_CLIENT_SECRET`, `MCP_MGMT_AUDIENCE=https://asda-demo.cic-demo-platform.auth0app.com/api/v2/`, `APP_BASE_URL=https://asda-demo-one.vercel.app`.
+Tenant: CIMD + dynamic CIMD enabled, resource-parameter profile `compatibility`, DB connection promoted to domain level,
+default third-party grant on the MCP API (`products:read basket:write checkout:create`).
+In ChatGPT: add a custom MCP connector pointing at `https://asda-demo-one.vercel.app/mcp`.

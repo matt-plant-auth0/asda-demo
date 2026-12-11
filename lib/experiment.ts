@@ -38,3 +38,9 @@ export const OFFERS: Record<string, { label: string; blurb: string }> = {
   free_delivery: { label: "Free delivery", blurb: "Free delivery on your first online shop" },
   five_off: { label: "£5 off", blurb: "£5 off your first online shop" }
 };
+
+/** Checkout step-up: baskets above this total need MFA (enforced by the post-login Action for the web client only). */
+export const STEPUP_THRESHOLD = 30;
+export const MFA_ACR = "http://schemas.openid.net/pape/policies/2007/06/multi-factor";
+export const hasMfa = (user: Record<string, unknown> | undefined) =>
+  Array.isArray(user?.amr) && (user!.amr as string[]).includes("mfa");

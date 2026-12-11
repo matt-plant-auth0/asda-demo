@@ -33,6 +33,33 @@ exports.onExecutePostLogin = async (event, api) => {
     api.idToken.setCustomClaim(`${ns}anonymous_session`, { anonymous_user_id, first_seen_at, metadata });
   }
 
+  // --- Checkout step-up (website only) -----------------------------------------------------------
+  // The storefront asks for MFA at checkout by sending acr_values on /authorize (basket over the threshold).
+  // Scoped to the web client so AI agents / other relying parties are never challenged by this rule.
+  const WEB_CLIENT_ID = "psg7QZD8nswxzHfKP4hWWAcV6BA1u9c2";
+  const MFA_ACR = "http://schemas.openid.net/pape/policies/2007/06/multi-factor";
+  if (event.client.client_id === WEB_CLIENT_ID && event.transaction?.acr_values?.includes(MFA_ACR)) {
+    api.multifactor.enable("any", { allowRememberBrowser: false });
+  }
+
+  // --- Configurable UserInfo / token claims (FR-075) --------------------------------------------
+  // ASDA-defined customer attributes, released per application via client metadata
+  // (Dashboard > Applications > <app> > Settings > Advanced > Application Metadata): userinfo_claims = full | minimal.
+  // Different applications therefore receive different claim sets with no code change.
+  const meta = event.user.user_metadata || {};
+  const attrs = {
+    asda_rewards_id: meta.rewards_id || "RW-" + event.user.user_id.split("|")[1].slice(-8).toUpperCase(),
+    asda_rewards_tier: meta.rewards_tier || "Silver",
+    asda_preferred_store: meta.preferred_store || "Leeds Stourton",
+    asda_marketing_consent: meta.marketing_consent === true,
+  };
+  const release = (event.client.metadata && event.client.metadata.userinfo_claims) || "minimal";
+  const released = release === "full" ? attrs : { asda_rewards_tier: attrs.asda_rewards_tier };
+  for (const [k, v] of Object.entries(released)) {
+    api.idToken.setCustomClaim(k, v);
+    api.accessToken.setCustomClaim(k, v); // also returned by /userinfo
+  }
+
   // --- Experiment Center ----------------------------------------------------------------------
   const ec = event.experiment; // null when no experiment is active
   if (ec) {
