@@ -1,4 +1,4 @@
-import { Auth0Client } from "@auth0/nextjs-auth0/server";
+import { Auth0Client, filterDefaultIdTokenClaims } from "@auth0/nextjs-auth0/server";
 
 /**
  * Auth0 client. Domain / client id / secret / AUTH0_SECRET come from .env.local.
@@ -19,6 +19,13 @@ const MY_ACCOUNT_SCOPES = [
 const DEFAULT_AUDIENCE = "https://api.asda-demo.com";
 
 export const auth0 = new Auth0Client({
+  // By default the SDK drops non-standard ID token claims from the session. Keep the ones our
+  // post-login Action adds (anonymous session transfer + Experiment Center assignment).
+  beforeSessionSaved: async (session) => {
+    const claims = session.user as Record<string, unknown>;
+    const custom = Object.fromEntries(Object.entries(claims).filter(([k]) => k.startsWith("https://asda-demo/")));
+    return { ...session, user: { ...filterDefaultIdTokenClaims(claims), ...custom } };
+  },
   // A scope map (per-audience) requires a default audience. Extra audiences such as the
   // My Account API are fetched on demand by the SDK's built-in /me/* proxy using the
   // user's refresh token (Multi-Resource Refresh Token, see README).

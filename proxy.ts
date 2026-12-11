@@ -7,6 +7,14 @@ export async function proxy(request: NextRequest) {
   const response = await auth0.middleware(request);
 
   const { pathname, searchParams } = request.nextUrl;
+
+  // The SDK's /me/* and /my-org/* proxy forwards upstream's `content-encoding` header, but fetch has
+  // already decompressed the body, so browsers fail with ERR_CONTENT_DECODING_FAILED. Strip both.
+  if (pathname.startsWith("/me/") || pathname.startsWith("/my-org/")) {
+    response.headers.delete("content-encoding");
+    response.headers.delete("content-length");
+    return response;
+  }
   if (pathname.startsWith("/auth")) return response;
 
   // Don't mint sessions for Next.js link prefetches.
