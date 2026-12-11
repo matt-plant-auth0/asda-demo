@@ -1,6 +1,6 @@
 "use client";
 
-import { UserMFAManagement } from "@auth0/universal-components-react";
+import { UserMFAManagement, UserPasskeyManagement } from "@auth0/universal-components-react";
 import { Auth0ComponentProvider } from "@auth0/universal-components-react/rwa";
 
 import "@auth0/universal-components-react/styles";
@@ -43,6 +43,16 @@ export function AccountSecurityInner({ domain }: { domain: string }) {
           }
         }}
       />
+      <div className="mt-6">
+        <UserPasskeyManagement
+          customMessages={{
+            header: {
+              title: "Passkeys",
+              description: "Sign in faster and more securely, with no password to remember."
+            }
+          }}
+        />
+      </div>
     </Auth0ComponentProvider>
   );
 }
