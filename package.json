@@ -10,9 +10,12 @@
   },
   "dependencies": {
     "@auth0/nextjs-auth0": "^4.34.0",
+    "@auth0/universal-components-react": "^3.7.0",
+    "@tanstack/react-query": "^5.108.7",
     "next": "16.5.1",
     "react": "19.3.1",
-    "react-dom": "19.3.1"
+    "react-dom": "19.3.1",
+    "react-hook-form": "^7.93.0"
   },
   "devDependencies": {
     "@tailwindcss/turbopack": "4.3.3",

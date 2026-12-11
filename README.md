@@ -54,3 +54,18 @@ Use `experiment.config.signup_cta.value` for the button label. Without a templat
 
 - Anonymous session metadata is **write-once** (max 1 KB), so the basket is a cookie, not session metadata.
 - Anonymous Sessions and Experiment Center are Early Access features; only one experiment can be active per tenant.
+
+## My Account page: Auth0 Universal Components
+
+`/account` renders `UserMFAManagement` (MFA factors + passkeys) from `@auth0/universal-components-react` in **proxy mode**.
+The browser calls `/me/v1/*` on this app; the Auth0 Next.js SDK's built-in proxy adds a server-side My Account API access token.
+
+Tenant setup (one-off):
+
+1. **Dashboard > Applications > APIs > Activate** the *Auth0 My Account API* (cannot be done via the Management API).
+2. Application **ASDA Demo Storefront > API Access > Auth0 My Account API > Edit** (user access): grant
+   `create/read/update/delete:me:authentication_methods` and `read:me:factors`.
+3. Enable **Multi-Resource Refresh Tokens** for the app on the My Account audience
+   (`https://<custom-domain>/me/`, same five scopes), so the proxy can fetch the `/me/` token from the refresh token.
+4. Enable the MFA factors you want (OTP, email, recovery code, WebAuthn) under **Security > Multi-factor Auth**.
+5. Sign out and in again so the session carries a refresh token.

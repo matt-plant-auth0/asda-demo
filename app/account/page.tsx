@@ -1,5 +1,6 @@
 import { redirect } from "next/navigation";
 
+import { AccountSecurity } from "@/components/AccountSecurity";
 import { auth0 } from "@/lib/auth0";
 import { getAnonymousClaim, getExperiment, OFFERS } from "@/lib/experiment";
 
@@ -8,11 +9,12 @@ export default async function Account() {
   if (!session) redirect("/auth/login?returnTo=/account");
 
   const { user } = session;
+  const tenantDomain = (process.env.AUTH0_DOMAIN ?? "").replace(/^https?:\/\//, "").replace(/\/$/, "");
   const anon = getAnonymousClaim(user);
   const experiment = getExperiment(user);
 
   return (
-    <div className="mx-auto max-w-2xl space-y-4">
+    <div className="mx-auto max-w-3xl space-y-4">
       <h1 className="text-3xl font-black">My account</h1>
 
       <div className="card flex items-center gap-4">
@@ -25,6 +27,14 @@ export default async function Account() {
           <p className="text-sm text-black/60">{user.email}</p>
           <p className="font-mono text-xs text-black/40">{user.sub}</p>
         </div>
+      </div>
+
+      <div className="card">
+        <h2 className="font-black">Security (Auth0 Universal Components)</h2>
+        <p className="mb-3 mt-1 text-sm text-black/60">
+          Self-service MFA and passkey enrolment, rendered by Auth0&apos;s My Account components. No custom enrolment UI or API code.
+        </p>
+        <AccountSecurity domain={tenantDomain} />
       </div>
 
       <div className="card">
