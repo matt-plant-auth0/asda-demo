@@ -1,48 +1,13 @@
 "use client";
 
-import { UserMFAManagement } from "@auth0/universal-components-react";
-import { Auth0ComponentProvider } from "@auth0/universal-components-react/rwa";
+import dynamic from "next/dynamic";
 
-import "@auth0/universal-components-react/styles";
+// The Universal Components touch `document` while rendering, so skip server rendering for them.
+const Inner = dynamic(() => import("./AccountSecurityInner").then((m) => m.AccountSecurityInner), {
+  ssr: false,
+  loading: () => <p className="text-sm text-black/50">Loading security settings…</p>
+});
 
-/**
- * Auth0 Universal Components: self-service MFA + passkey management.
- * Proxy mode: the browser calls /me/v1/* on THIS app; the Auth0 Next.js SDK's built-in
- * proxy attaches a server-side access token for the My Account API.
- */
 export function AccountSecurity({ domain }: { domain: string }) {
-  return (
-    <Auth0ComponentProvider
-      domain={domain}
-      mode="proxy"
-      proxyConfig={{ baseUrl: "/" }}
-      themeSettings={{
-        mode: "light",
-        variables: {
-          light: {
-            "--auth0-primary": "#4d8a10", // ASDA green
-            "--auth0-primary-foreground": "#ffffff"
-          }
-        }
-      }}
-    >
-      <UserMFAManagement
-        factorConfig={{
-          totp: { visible: true, enabled: true },
-          email: { visible: true, enabled: true },
-          "recovery-code": { visible: true, enabled: true },
-          "webauthn-platform": { visible: true, enabled: true },
-          "webauthn-roaming": { visible: true, enabled: true },
-          phone: { visible: false },
-          "push-notification": { visible: false }
-        }}
-        customMessages={{
-          header: {
-            title: "Sign-in security",
-            description: "Add extra verification steps to keep your ASDA account and Rewards safe."
-          }
-        }}
-      />
-    </Auth0ComponentProvider>
-  );
+  return <Inner domain={domain} />;
 }
