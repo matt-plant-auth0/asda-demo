@@ -42,3 +42,6 @@ export async function verifyMcpToken(req: Request, bearer?: string) {
     return undefined;
   }
 }
+
+/** Every scope the MCP server uses. Advertised in the 401 challenge and the discovery document so clients request them all up front. */
+export const MCP_SCOPES = ["products:read", "basket:write", "checkout:create"];

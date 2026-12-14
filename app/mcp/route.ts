@@ -1,6 +1,6 @@
 import { createMcpHandler, withMcpAuth } from "mcp-handler";
 
-import { verifyMcpToken } from "@/lib/mcp/auth";
+import { MCP_SCOPES, verifyMcpToken } from "@/lib/mcp/auth";
 import { registerTools } from "@/lib/mcp/server";
 
 export const maxDuration = 30;
@@ -11,7 +11,7 @@ const handler = createMcpHandler(registerTools, {
 
 const authed = withMcpAuth(handler, verifyMcpToken, {
   required: true,
-  requiredScopes: ["products:read"],
+  requiredScopes: MCP_SCOPES,
   resourceMetadataPath: "/.well-known/oauth-protected-resource/mcp"
 });
 
