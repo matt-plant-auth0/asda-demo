@@ -1,6 +1,6 @@
 /**
- * Agent basket storage for the MCP server.
- * No database: the basket lives in the user's Auth0 `app_metadata.agent_basket`, read/written with the
+ * Signed-in basket storage, shared by the website AND the MCP server (demo only).
+ * No database: the basket lives in the user's Auth0 `app_metadata.basket`, read/written with the
  * Management API using a dedicated M2M client (scopes: read/update users + app_metadata only).
  */
 import { byId } from "@/lib/products";
@@ -38,16 +38,19 @@ async function mgmt(path: string, init?: RequestInit) {
   return res.json();
 }
 
+/** False when the M2M credentials aren't configured (e.g. local dev): callers fall back to the cookie basket. */
+export const basketEnabled = () => Boolean(process.env.MCP_M2M_CLIENT_ID && process.env.MCP_M2M_CLIENT_SECRET);
+
 export async function readBasket(userId: string): Promise<Basket> {
   const user = await mgmt(`users/${encodeURIComponent(userId)}?fields=app_metadata&include_fields=true`);
-  return (user.app_metadata?.agent_basket as Basket) ?? {};
+  return (user.app_metadata?.basket as Basket) ?? {};
 }
 
 export async function writeBasket(userId: string, basket: Basket) {
-  // PATCH merges app_metadata at the top level, so only agent_basket is touched.
+  // PATCH merges app_metadata at the top level, so only `basket` is touched.
   await mgmt(`users/${encodeURIComponent(userId)}`, {
     method: "PATCH",
-    body: JSON.stringify({ app_metadata: { agent_basket: basket } })
+    body: JSON.stringify({ app_metadata: { basket } })
   });
 }
 

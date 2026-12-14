@@ -74,7 +74,7 @@ Tenant setup (one-off):
 
 `/mcp` is a mock ASDA shopping MCP server (`mcp-handler`), protected by Auth0 (API identifier = `<APP_BASE_URL>/mcp`).
 Tools: `search_products`, `get_product`, `view_basket`, `add_to_basket`, `remove_from_basket`, `checkout` (simulated, capped at £50 per agent order).
-The agent basket is stored in the user's Auth0 `app_metadata.agent_basket` via a dedicated M2M client.
+The basket for signed-in users is stored in their Auth0 `app_metadata.basket` via a dedicated M2M client, and is shared between the website and the MCP server (demo only). Guests keep a cookie basket that is merged in on their first change after signing in. Without the M2M env vars the site falls back to the cookie basket.
 
 Vercel env vars needed: `MCP_M2M_CLIENT_ID`, `MCP_M2M_CLIENT_SECRET`, `MCP_MGMT_AUDIENCE=https://asda-demo.cic-demo-platform.auth0app.com/api/v2/`, `APP_BASE_URL=https://asda-demo-one.vercel.app`.
 Tenant: CIMD + dynamic CIMD enabled, resource-parameter profile `compatibility`, DB connection promoted to domain level,

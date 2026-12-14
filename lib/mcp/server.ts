@@ -3,7 +3,7 @@ import { z } from "zod";
 
 import { DELIVERY_FEE } from "@/lib/cart";
 import { byId, categories, gbp, products } from "@/lib/products";
-import { basketLines, readBasket, writeBasket } from "./basket-store";
+import { basketLines, readBasket, writeBasket } from "@/lib/basket-store";
 
 /** Per-order spending limit for agent-initiated checkouts (FR-071: "agent permissions limited by spending authority"). */
 export const AGENT_SPEND_LIMIT = Number(process.env.MCP_SPEND_LIMIT ?? 50);
