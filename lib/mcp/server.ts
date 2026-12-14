@@ -1,14 +1,11 @@
 import type { McpServer } from "@modelcontextprotocol/server";
 import { z } from "zod";
 
-import { DELIVERY_FEE } from "@/lib/cart";
+import { AGENT_SPEND_LIMIT } from "@/lib/api/auth";
+import { callApi } from "@/lib/mcp/obo";
 import { byId, categories, gbp, products } from "@/lib/products";
-import { basketLines, readBasket, writeBasket } from "@/lib/basket-store";
 
-/** Per-order spending limit for agent-initiated checkouts (FR-071: "agent permissions limited by spending authority"). */
-export const AGENT_SPEND_LIMIT = Number(process.env.MCP_SPEND_LIMIT ?? 50);
-
-type Ctx = { http?: { authInfo?: { clientId: string; scopes: string[]; extra?: Record<string, unknown> } } };
+type Ctx = { http?: { authInfo?: { token: string; clientId: string; scopes: string[]; extra?: Record<string, unknown> } } };
 
 function caller(ctx: Ctx, scope: string) {
   const a = ctx.http?.authInfo;
@@ -16,8 +13,19 @@ function caller(ctx: Ctx, scope: string) {
   if (!a || !sub) throw new Error("Not authenticated");
   if (!a.scopes.includes(scope)) throw new Error(`Missing required scope: ${scope}`);
   const agentId = a.extra?.agentId as string | undefined;
-  return { sub, agent: agentId ?? a.clientId, agentLinked: Boolean(agentId), clientId: a.clientId };
+  return { sub, token: a.token, origin: a.extra?.origin as string, agentId, clientId: a.clientId };
 }
+
+type Basket = { lines: { qty: number; name: string; total: number }[]; subtotal: number; delivery: number; total: number };
+const fmtBasket = (b: Basket) =>
+  b.lines.length
+    ? b.lines.map((l) => `${l.qty} × ${l.name} = ${gbp(l.total)}`).join("\n") +
+      `\nSubtotal ${gbp(b.subtotal)} · delivery ${gbp(b.delivery)} · total ${gbp(b.total)}`
+    : "The basket is empty.";
+const apiError = (r: { status: number; body: Record<string, unknown> }) => ({
+  ...text(`ASDA API refused the request (${r.status}): ${String(r.body.message ?? r.body.error ?? "unknown error")}`),
+  isError: true
+});
 
 const text = (t: string) => ({ content: [{ type: "text" as const, text: t }] });
 const fmtProduct = (p: (typeof products)[number]) =>
@@ -62,14 +70,9 @@ export function registerTools(server: McpServer) {
     "view_basket",
     { title: "View basket", description: "Show the customer's current basket and total.", inputSchema: z.object({}) },
     async (_args, ctx) => {
-      const { sub } = caller(ctx as Ctx, "basket:write");
-      const lines = await basketLines(sub);
-      if (!lines.length) return text("The basket is empty.");
-      const subtotal = lines.reduce((s, l) => s + l.total, 0);
-      return text(
-        lines.map((l) => `${l.qty} × ${l.product.name} = ${gbp(l.total)}`).join("\n") +
-          `\nSubtotal ${gbp(subtotal)} · delivery ${gbp(DELIVERY_FEE)} · total ${gbp(subtotal + DELIVERY_FEE)}`
-      );
+      const c = caller(ctx as Ctx, "basket:write");
+      const r = await callApi(c.origin, c.token, "write:basket", "/api/basket");
+      return r.ok ? text(fmtBasket(r.body as unknown as Basket)) : apiError(r);
     }
   );
 
@@ -81,13 +84,13 @@ export function registerTools(server: McpServer) {
       inputSchema: z.object({ product_id: z.string(), quantity: z.number().int().min(1).max(20).default(1) })
     },
     async ({ product_id, quantity }, ctx) => {
-      const { sub } = caller(ctx as Ctx, "basket:write");
-      const p = byId(product_id);
-      if (!p) return { ...text(`Unknown product ${product_id}`), isError: true };
-      const basket = await readBasket(sub);
-      basket[p.id] = Math.min(20, (basket[p.id] ?? 0) + (quantity ?? 1));
-      await writeBasket(sub, basket);
-      return text(`Added ${quantity ?? 1} × ${p.name}. Basket now has ${Object.values(basket).reduce((a, b) => a + b, 0)} items.`);
+      const c = caller(ctx as Ctx, "basket:write");
+      if (!byId(product_id)) return { ...text(`Unknown product ${product_id}`), isError: true };
+      const r = await callApi(c.origin, c.token, "write:basket", "/api/basket", {
+        method: "POST",
+        body: JSON.stringify({ product_id, quantity })
+      });
+      return r.ok ? text(`Added ${quantity ?? 1} × ${(r.body as { added: string }).added}.\n${fmtBasket(r.body as unknown as Basket)}`) : apiError(r);
     }
   );
 
@@ -99,11 +102,9 @@ export function registerTools(server: McpServer) {
       inputSchema: z.object({ product_id: z.string() })
     },
     async ({ product_id }, ctx) => {
-      const { sub } = caller(ctx as Ctx, "basket:write");
-      const basket = await readBasket(sub);
-      delete basket[product_id];
-      await writeBasket(sub, basket);
-      return text(`Removed ${product_id} from the basket.`);
+      const c = caller(ctx as Ctx, "basket:write");
+      const r = await callApi(c.origin, c.token, "write:basket", `/api/basket?product_id=${encodeURIComponent(product_id)}`, { method: "DELETE" });
+      return r.ok ? text(`Removed ${product_id}.\n${fmtBasket(r.body as unknown as Basket)}`) : apiError(r);
     }
   );
 
@@ -115,25 +116,23 @@ export function registerTools(server: McpServer) {
       inputSchema: z.object({})
     },
     async (_args, ctx) => {
-      const { sub, agent, agentLinked, clientId } = caller(ctx as Ctx, "checkout:create");
-      const lines = await basketLines(sub);
-      if (!lines.length) return { ...text("The basket is empty."), isError: true };
-      const total = lines.reduce((s, l) => s + l.total, 0) + DELIVERY_FEE;
-      if (total > AGENT_SPEND_LIMIT) {
-        return {
-          ...text(
-            `Order total ${gbp(total)} is over the ${gbp(AGENT_SPEND_LIMIT)} limit the customer has set for AI agents. ` +
-              `Ask them to review and complete this order on the ASDA website instead.`
-          ),
-          isError: true
-        };
+      const c = caller(ctx as Ctx, "checkout:create");
+      const r = await callApi(c.origin, c.token, "create:orders", "/api/orders", { method: "POST" });
+      if (!r.ok) {
+        return r.body.error === "spend_limit_exceeded"
+          ? {
+              ...text(
+                `Order total ${gbp(Number(r.body.total))} is over the ${gbp(AGENT_SPEND_LIMIT)} limit the customer has set for AI agents. ` +
+                  `Ask them to review and complete this order on the ASDA website instead.`
+              ),
+              isError: true
+            }
+          : apiError(r);
       }
-      const orderNo = `ASDA-${Math.floor(100000 + Math.random() * 900000)}`;
-      await writeBasket(sub, {});
-      // Attribution (FR-071 #6/#7): the order is tied to BOTH the customer (sub) and the agent (client id).
-      console.log(JSON.stringify({ event: "agent_order", orderNo, customer: sub, agent_id: agentLinked ? agent : null, client_id: clientId, total }));
+      const o = r.body as { orderNo: string; total: number; placed_by: { agent_id: string | null; delegation: string[] } };
       return text(
-        `Order ${orderNo} placed for ${gbp(total)} (simulated). Placed by ${agentLinked ? `agent ${agent}` : `client ${clientId} (not linked to an Auth0 agent)`} on behalf of the customer.`
+        `Order ${o.orderNo} placed for ${gbp(o.total)} (simulated). Placed on behalf of the customer by ` +
+          `${o.placed_by.agent_id ? `agent ${o.placed_by.agent_id}` : "an unlinked client"} (delegation chain: ${o.placed_by.delegation.join(" → ") || "none"}).`
       );
     }
   );

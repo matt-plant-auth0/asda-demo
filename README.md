@@ -80,3 +80,14 @@ Vercel env vars needed: `MCP_M2M_CLIENT_ID`, `MCP_M2M_CLIENT_SECRET`, `MCP_MGMT_
 Tenant: CIMD + dynamic CIMD enabled, resource-parameter profile `compatibility`, DB connection promoted to domain level,
 default third-party grant on the MCP API (`products:read basket:write checkout:create`).
 In ChatGPT: add a custom MCP connector pointing at `https://asda-demo-one.vercel.app/mcp`.
+
+## MCP → API via On-Behalf-Of token exchange
+
+ChatGPT's access token has `aud = https://<app>/mcp`. The basket and checkout tools don't act on it directly: the MCP server
+exchanges it (RFC 8693 OBO, grant `urn:ietf:params:oauth:grant-type:token-exchange`) for a token with
+`aud = https://api.asda-demo.com` and then calls `/api/basket` and `/api/orders`, which validate that token.
+
+- Tenant: Custom API client "ASDA MCP Server (Custom API Client)" (`app_type: resource_server`, `resource_server_identifier` = the MCP audience), user-delegated grant on the demo API (`read:products write:basket create:orders`), `token_exchange.allow_any_profile_of_type: ["on_behalf_of_token_exchange"]`. It is intentionally **not** linked to an agent.
+- The exchanged token keeps `sub` = the customer and carries the chain in `act`: `{ sub: <MCP custom API client>, act: { sub: agt_… (ChatGPT), … } }`.
+- Env: `MCP_OBO_CLIENT_ID`, `MCP_OBO_CLIENT_SECRET` (optionally `API_AUDIENCE`).
+- Demo story: the MCP token (aud MCP) can't call the API directly; only the exchanged token can, and the order log line (`agent_order`) records the full delegation chain.

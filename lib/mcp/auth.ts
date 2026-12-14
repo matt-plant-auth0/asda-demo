@@ -33,6 +33,7 @@ export async function verifyMcpToken(req: Request, bearer?: string) {
       // agent appears as `act.sub` (agt_... or its external_agent_id). Fall back to the client id if absent.
       extra: {
         sub: String(payload.sub),
+        origin,
         agentId: (payload.act as { sub?: string } | undefined)?.sub,
         clientProfile: payload.client_profile as string | undefined
       }
