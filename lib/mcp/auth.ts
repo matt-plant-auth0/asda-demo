@@ -6,14 +6,21 @@ export const issuer = () => `https://${domain()}/`;
 
 let jwks: ReturnType<typeof createRemoteJWKSet> | null = null;
 
+/** Strip trailing slashes so `https://host/` + `/mcp` never becomes `https://host//mcp`. */
+const trim = (u: string) => u.replace(/\/+$/, "");
+
+export function appOrigin(req: Request) {
+  return trim(process.env.APP_BASE_URL ?? new URL(req.url).origin);
+}
+
 export function mcpAudience(origin: string) {
-  return process.env.MCP_AUDIENCE ?? `${origin}/mcp`;
+  return trim(process.env.MCP_AUDIENCE ?? `${trim(origin)}/mcp`);
 }
 
 export async function verifyMcpToken(req: Request, bearer?: string) {
   if (!bearer) return undefined;
   jwks ??= createRemoteJWKSet(new URL(`${issuer()}.well-known/jwks.json`));
-  const origin = process.env.APP_BASE_URL ?? new URL(req.url).origin;
+  const origin = appOrigin(req);
   try {
     const { payload } = await jwtVerify(bearer, jwks, { issuer: issuer(), audience: mcpAudience(origin) });
     const scopes = typeof payload.scope === "string" ? payload.scope.split(" ") : [];
