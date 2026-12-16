@@ -1,13 +1,14 @@
 import Link from "next/link";
+import { redirect } from "next/navigation";
 
 import { placeOrder } from "@/app/actions";
 import { AGENT_SPEND_LIMIT } from "@/lib/api/auth";
 import { auth0 } from "@/lib/auth0";
-import { getCartLines, priceCart } from "@/lib/cart";
+import { getCartLines, hasCookieCart, priceCart } from "@/lib/cart";
 import { getExperiment, hasMfa, MFA_ACR, OFFERS, STEPUP_THRESHOLD } from "@/lib/experiment";
 import { gbp } from "@/lib/products";
 
-export default async function Checkout() {
+export default async function Checkout({ searchParams }: PageProps<"/checkout">) {
   const [session, lines] = await Promise.all([auth0.getSession(), getCartLines()]);
 
   if (!lines.length) {
@@ -49,6 +50,9 @@ export default async function Checkout() {
   const isAgent = poppy.kind === "agent";
   // Agents can't complete MFA in a browser join, so they get a spending limit instead of the step-up.
   const overAgentLimit = isAgent && total > AGENT_SPEND_LIMIT;
+  // The agent can't finish this order, so save its basket to the customer's account (via the handoff route, which also clears
+  // the agent's guest cookie) and the customer can complete it from their own browser. `handoff` guards against a redirect loop.
+  if (overAgentLimit && !(await searchParams).handoff && (await hasCookieCart())) redirect("/checkout/handoff");
   const needsStepUp = !isAgent && total > STEPUP_THRESHOLD && !hasMfa(session.user);
   const stepUpHref = `/auth/login?returnTo=/checkout&acr_values=${encodeURIComponent(MFA_ACR)}`;
 
@@ -90,7 +94,7 @@ export default async function Checkout() {
           <div className="mt-4 rounded-[3px] border border-asda-dark bg-asda-light p-3 text-sm">
             <p className="font-bold">Over the agent spending limit</p>
             <p className="mt-1 text-black/70">
-              Orders over {gbp(AGENT_SPEND_LIMIT)} placed through a personal agent must be completed by the customer in their own browser.
+              Orders over {gbp(AGENT_SPEND_LIMIT)} placed through a personal agent must be completed by the customer in their own browser. This basket has been saved to the customer&apos;s account, so it will be waiting for them when they sign in at asda-demo-one.vercel.app.
             </p>
           </div>
         ) : needsStepUp ? (

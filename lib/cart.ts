@@ -39,6 +39,11 @@ async function sharedBasketUser(): Promise<string | null> {
 // and drop it on writes so a server action's re-render never sees a stale basket.
 const requestBasket = cache(() => ({ read: null as Promise<Cart> | null }));
 
+/** True when this browser still holds a guest basket cookie that has not been saved to the account yet. */
+export async function hasCookieCart(): Promise<boolean> {
+  return Object.keys(await readCookieCart()).length > 0;
+}
+
 export function readCart(): Promise<Cart> {
   const holder = requestBasket();
   return (holder.read ??= loadCart());
