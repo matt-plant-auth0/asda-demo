@@ -1,6 +1,7 @@
 import Link from "next/link";
 
 import { placeOrder } from "@/app/actions";
+import { AGENT_SPEND_LIMIT } from "@/lib/api/auth";
 import { auth0 } from "@/lib/auth0";
 import { getCartLines, priceCart } from "@/lib/cart";
 import { getExperiment, hasMfa, MFA_ACR, OFFERS, STEPUP_THRESHOLD } from "@/lib/experiment";
@@ -44,7 +45,11 @@ export default async function Checkout() {
   const offer = experiment?.welcome_offer ? OFFERS[experiment.welcome_offer] : undefined;
   const { subtotal, delivery, discount, total } = priceCart(lines, experiment?.welcome_offer);
 
-  const needsStepUp = total > STEPUP_THRESHOLD && !hasMfa(session.user);
+  const poppy = await auth0.poppy.getContext();
+  const isAgent = poppy.kind === "agent";
+  // Agents can't complete MFA in a browser join, so they get a spending limit instead of the step-up.
+  const overAgentLimit = isAgent && total > AGENT_SPEND_LIMIT;
+  const needsStepUp = !isAgent && total > STEPUP_THRESHOLD && !hasMfa(session.user);
   const stepUpHref = `/auth/login?returnTo=/checkout&acr_values=${encodeURIComponent(MFA_ACR)}`;
 
   return (
@@ -81,7 +86,14 @@ export default async function Checkout() {
         {offer && (
           <p className="mt-3 rounded-lg bg-asda-light p-2 text-xs font-bold">🎉 {offer.blurb}</p>
         )}
-        {needsStepUp ? (
+        {overAgentLimit ? (
+          <div className="mt-4 rounded-[3px] border border-asda-dark bg-asda-light p-3 text-sm">
+            <p className="font-bold">Over the agent spending limit</p>
+            <p className="mt-1 text-black/70">
+              Orders over {gbp(AGENT_SPEND_LIMIT)} placed through a personal agent must be completed by the customer in their own browser.
+            </p>
+          </div>
+        ) : needsStepUp ? (
           <div className="mt-4 rounded-[3px] border border-asda-dark bg-asda-light p-3 text-sm">
             <p className="font-bold">🔒 Extra security for larger orders</p>
             <p className="mt-1 text-black/70">
