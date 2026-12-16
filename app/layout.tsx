@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Geist_Mono } from "next/font/google";
 
+import { AgentBanner } from "@/components/AgentBanner";
 import { Header } from "@/components/Header";
 
 import "./globals.css";
@@ -16,6 +17,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="en" className={`${geistMono.variable} h-full antialiased`}>
       <body className="flex min-h-full flex-col font-sans">
+        <AgentBanner />
         <Header />
         {/* `isolate` lets a page (e.g. the Christmas home) paint a full-bleed backdrop behind the white column */}
         <main className="relative isolate flex-1">

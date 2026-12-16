@@ -1,0 +1,44 @@
+{
+  "protocol_version": "1.0",
+  "organization": {
+    "name": "Adsa Groceries",
+    "domain": "asda-demo-one.vercel.app"
+  },
+  "auth": {
+    "issuer": "https://asda-demo.oktademo.cloud/",
+    "scopes": {
+      "create:orders": "Place an ASDA order using the items in your basket. This can't be undone.",
+      "poppy:browser-sign-in": "Use the ASDA website for you, with only the access you approve",
+      "read:products": "Browse ASDA's product catalogue and prices. Read only.",
+      "write:basket": "Add items to, and remove items from, your ASDA basket. You can undo it."
+    },
+    "scope_hints": {
+      "create:orders": {
+        "changes": "irreversible",
+        "personal_data": true
+      },
+      "poppy:browser-sign-in": {
+        "changes": "none",
+        "personal_data": false
+      },
+      "read:products": {
+        "changes": "none",
+        "personal_data": false
+      },
+      "write:basket": {
+        "changes": "reversible",
+        "personal_data": true
+      }
+    }
+  },
+  "apis": [
+    {
+      "type": "openapi",
+      "url": "https://asda-demo-one.vercel.app/openapi.json",
+      "description": "ASDA Demo API"
+    }
+  ],
+  "web": {
+    "browser_session_endpoint": "https://asda-demo.oktademo.cloud/poppy/psg7QZD8nswxzHfKP4hWWAcV6BA1u9c2/browser-session"
+  }
+}
