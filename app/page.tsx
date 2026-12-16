@@ -6,7 +6,7 @@ import { products } from "@/lib/products";
 
 const categoryTiles = [
   { label: "Christmas", emoji: "🎄", bg: "bg-asda-red text-white", href: "/products" },
-  { label: "Buy 6 Save 25% on Wine", emoji: "🍷", bg: "bg-[#c8302b] text-white", href: "/products?category=Drinks" },
+  { label: "Buy 6 Save 25% on Wine", emoji: "🍷", bg: "bg-[#c8302b] text-white", href: "/products?category=Wine" },
   { label: "Exceptional by Asda", emoji: "✨", bg: "bg-[#0f3d2e] text-[#e8c670]", href: "/products" },
   { label: "Fresh Fruit & Veg", emoji: "🍌", bg: "bg-yellow-100", href: "/products?category=Fresh" },
   { label: "Dairy & Eggs", emoji: "🥛", bg: "bg-sky-100", href: "/products?category=Dairy" },
