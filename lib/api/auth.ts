@@ -26,6 +26,9 @@ const poppyApi = () =>
     poppy: { verifySession: true, publicOrigin: `https://${poppyConfig.organization.domain}`, agents: AGENTS }
   }));
 
+/** Test seam: lets the end-to-end test swap in a client that trusts a fake agent. Not used in the app. */
+export const setPoppyApiForTests = (client: Pick<ApiClient, "verifyPoppyRequest">) => (apiClient = client as ApiClient);
+
 let jwks: ReturnType<typeof createRemoteJWKSet> | null = null;
 
 type Act = { sub?: string; act?: Act };
