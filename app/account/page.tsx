@@ -38,6 +38,14 @@ export default async function Account() {
         <span className="text-2xl text-asda-dark">›</span>
       </Link>
 
+      <Link href="/account/addresses" className="card flex items-center justify-between hover:bg-asda-light">
+        <span>
+          <span className="block font-black">Delivery addresses</span>
+          <span className="text-sm text-black/60">10 Demo Street, Farringdon, London EC1M 4AB</span>
+        </span>
+        <span className="text-2xl text-asda-dark">›</span>
+      </Link>
+
       <div className="card">
         <h2 className="font-black">Security (Auth0 Universal Components)</h2>
         <p className="mb-3 mt-1 text-sm text-black/60">

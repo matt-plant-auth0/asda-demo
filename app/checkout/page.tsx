@@ -2,6 +2,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 
 import { placeOrder } from "@/app/actions";
+import { formatAddress } from "@/lib/address";
 import { AGENT_SPEND_LIMIT } from "@/lib/api/auth";
 import { auth0 } from "@/lib/auth0";
 import { getCartLines, hasCookieCart, priceCart } from "@/lib/cart";
@@ -61,7 +62,7 @@ export default async function Checkout({ searchParams }: PageProps<"/checkout">)
       <div className="card md:col-span-2">
         <h1 className="mb-1 text-2xl font-black">Checkout</h1>
         <p className="mb-4 text-sm text-black/60">
-          Delivering to {session.user.name ?? session.user.email} · Simulated checkout, no payment taken
+          Simulated checkout, no payment taken
         </p>
         <ul className="divide-y text-sm">
           {lines.map(({ product, qty, total }) => (
@@ -72,6 +73,15 @@ export default async function Checkout({ searchParams }: PageProps<"/checkout">)
           ))}
         </ul>
         <div className="mt-5 rounded-xl bg-asda-light p-4 text-sm">
+          <p className="font-bold">Delivery address</p>
+          <p className="text-black/60">
+            {session.user.name ?? session.user.email}, {formatAddress()}
+          </p>
+          <Link href="/account/addresses" className="text-xs font-bold text-asda-dark underline">
+            View saved addresses
+          </Link>
+        </div>
+        <div className="mt-3 rounded-xl bg-asda-light p-4 text-sm">
           <p className="font-bold">Payment</p>
           <p className="text-black/60">Visa ending 4242 (dummy)</p>
         </div>
