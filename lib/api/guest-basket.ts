@@ -1,4 +1,5 @@
 import { readBasket, writeBasket } from "@/lib/basket-store";
+import { cmd, kvEnabled, memory } from "@/lib/kv";
 import type { ApiCaller } from "@/lib/api/auth";
 
 /**
@@ -12,33 +13,20 @@ import type { ApiCaller } from "@/lib/api/auth";
  */
 type Basket = Record<string, number>;
 
-const memory = ((globalThis as unknown as { __guestBaskets?: Map<string, Basket> }).__guestBaskets ??= new Map());
-// Vercel's Upstash integration sets KV_REST_API_*; plain Upstash uses UPSTASH_REDIS_REST_*. Accept either.
-const redis = () => {
-  const url = process.env.KV_REST_API_URL ?? process.env.UPSTASH_REDIS_REST_URL;
-  const token = process.env.KV_REST_API_TOKEN ?? process.env.UPSTASH_REDIS_REST_TOKEN;
-  return url && token ? { url, token } : null;
-};
 const TTL = 60 * 60 * 24;
-
-async function cmd(...args: (string | number)[]) {
-  const r = redis()!;
-  const res = await fetch(r.url, { method: "POST", headers: { authorization: `Bearer ${r.token}` }, body: JSON.stringify(args) });
-  return (await res.json()).result;
-}
 
 const guestKey = (key: string) => `asda:poppy:basket:${key}`;
 
 async function readGuest(key: string): Promise<Basket> {
-  if (redis()) {
+  if (kvEnabled()) {
     const raw = await cmd("GET", guestKey(key));
     return raw ? JSON.parse(raw) : {};
   }
-  return memory.get(key) ?? {};
+  return (memory.get(key) as Basket | undefined) ?? {};
 }
 
 async function writeGuest(key: string, basket: Basket) {
-  if (redis()) {
+  if (kvEnabled()) {
     if (Object.keys(basket).length) await cmd("SET", guestKey(key), JSON.stringify(basket), "EX", TTL);
     else await cmd("DEL", guestKey(key));
     return;

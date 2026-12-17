@@ -6,6 +6,7 @@ import { redirect } from "next/navigation";
 import { AGENT_SPEND_LIMIT } from "@/lib/api/auth";
 import { auth0 } from "@/lib/auth0";
 import { clearCart, getCartLines, priceCart, readCart, writeCart } from "@/lib/cart";
+import { clientName, recordOrder } from "@/lib/orders";
 import { getExperiment, hasMfa, STEPUP_THRESHOLD } from "@/lib/experiment";
 
 export async function addToBasket(formData: FormData) {
@@ -31,7 +32,8 @@ export async function placeOrder() {
   const session = await auth0.getSession();
   if (!session) redirect("/auth/login?returnTo=/checkout");
   const experiment = getExperiment(session.user)?.welcome_offer;
-  const { total } = priceCart(await getCartLines(), experiment);
+  const lines = await getCartLines();
+  const { total } = priceCart(lines, experiment);
   const poppy = await auth0.poppy.getContext();
 
   if (poppy.kind === "agent") {
@@ -57,6 +59,17 @@ export async function placeOrder() {
       total
     })
   );
+  const agentClient = poppy.kind === "agent" ? poppy.act.client_id : undefined;
+  await recordOrder(session.user.sub, {
+    orderNo,
+    placedAt: new Date().toISOString(),
+    total,
+    items: lines.map((l) => ({ id: l.product.id, name: l.product.name, qty: l.qty, total: l.total })),
+    channel: poppy.kind === "agent" ? "personal_agent" : "web",
+    clientName: await clientName(poppy.kind === "agent" ? (agentClient ?? poppy.act.sub) : process.env.AUTH0_CLIENT_ID),
+    clientId: poppy.kind === "agent" ? agentClient : process.env.AUTH0_CLIENT_ID,
+    agent: poppy.kind === "agent" ? poppy.act.sub : undefined
+  });
   await clearCart();
   redirect(`/checkout/confirmation?order=${orderNo}`);
 }

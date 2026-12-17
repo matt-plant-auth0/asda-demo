@@ -29,7 +29,7 @@ async function mgmtToken(): Promise<string> {
   return cached.token;
 }
 
-async function mgmt(path: string, init?: RequestInit) {
+export async function mgmt(path: string, init?: RequestInit) {
   const res = await fetch(`https://${domain()}/api/v2/${path}`, {
     ...init,
     headers: { authorization: `Bearer ${await mgmtToken()}`, "content-type": "application/json", ...init?.headers }

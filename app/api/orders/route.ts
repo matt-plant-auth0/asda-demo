@@ -1,6 +1,7 @@
 import { AGENT_SPEND_LIMIT, resolveCaller } from "@/lib/api/auth";
 import { linesOf, readCallerBasket, writeCallerBasket } from "@/lib/api/guest-basket";
 import { DELIVERY_FEE } from "@/lib/cart";
+import { clientName, recordOrder } from "@/lib/orders";
 import { gbp } from "@/lib/products";
 
 /**
@@ -29,6 +30,21 @@ export async function POST(req: Request) {
 
   const orderNo = `ASDA-${Math.floor(100000 + Math.random() * 900000)}`;
   await writeCallerBasket(caller, {});
+
+  // How was it placed? A Poppy session means a personal agent. Otherwise an exchanged token (MCP) means a third-party agent,
+  // named by the client at the end of the delegation chain (e.g. ChatGPT), not by our own MCP server's client.
+  const personal = Boolean(caller.poppyKey);
+  const originId = personal ? caller.clientId : (caller.delegation.at(-1) ?? caller.clientId);
+  await recordOrder(caller.sub!, {
+    orderNo,
+    placedAt: new Date().toISOString(),
+    total,
+    items: lines.map((l) => ({ id: l.product.id, name: l.product.name, qty: l.qty, total: l.total })),
+    channel: personal ? "personal_agent" : "third_party_agent",
+    clientName: await clientName(originId),
+    clientId: originId,
+    agent: caller.agentId
+  });
 
   // Attribution (FR-071 #6/#7): the order is tied to the customer (sub) AND everyone who acted for them (act chain).
   console.log(

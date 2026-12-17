@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { redirect } from "next/navigation";
 
 import { AccountSecurity } from "@/components/AccountSecurity";
@@ -28,6 +29,14 @@ export default async function Account() {
           <p className="font-mono text-xs text-black/40">{user.sub}</p>
         </div>
       </div>
+
+      <Link href="/account/orders" className="card flex items-center justify-between hover:bg-asda-light">
+        <span>
+          <span className="block font-black">Order history</span>
+          <span className="text-sm text-black/60">Your orders, and whether you or an agent placed them</span>
+        </span>
+        <span className="text-2xl text-asda-dark">›</span>
+      </Link>
 
       <div className="card">
         <h2 className="font-black">Security (Auth0 Universal Components)</h2>
