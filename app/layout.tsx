@@ -25,7 +25,10 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         </main>
         <footer className="border-t-4 border-asda bg-[#f1f1f1] py-8 text-xs text-gray-600">
           <div className="mx-auto flex max-w-[1200px] flex-wrap justify-between gap-4 px-4">
-            <span>Demo only. Not affiliated with ASDA. Authentication powered by Auth0.</span>
+            <span>
+              Demo only. Not affiliated with ASDA. Authentication powered by Auth0. Personal agents welcome: this shop supports the
+              Personal Agent Protocol.
+            </span>
             <a className="font-bold text-asda-dark underline" href="/demo">
               Auth0 demo panel
             </a>
